@@ -14,6 +14,23 @@ st.markdown("""
 <p style="margin:4px 0 0">MNS University of Agriculture, Multan. DS-509 Advanced Statistics. Instructor: Ma'am Sidra</p>
 </div>""", unsafe_allow_html=True)
 
+def person(x, y, colour):
+    return (f'<circle cx="{x}" cy="{y}" r="16" fill="{colour}"/>'
+            f'<rect x="{x-22}" y="{y+20}" width="44" height="46" rx="16" fill="{colour}"/>')
+
+
+art = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220">'
+       '<rect width="800" height="220" rx="12" fill="#eef4f5"/>'
+       + "".join(person(x, 80, "#0f4c5c") for x in (70, 140, 210, 280))
+       + '<path d="M345 115 H455 M430 92 L458 115 L430 138" stroke="#d1495b" stroke-width="12" fill="none"/>'
+       + "".join(person(x, 80, "#d1495b") for x in (530, 600))
+       + '<circle cx="710" cy="112" r="46" fill="#f2c811"/>'
+       '<text x="710" y="126" font-size="40" font-weight="bold" text-anchor="middle" fill="#13294b">Rs</text>'
+       '<g font-size="22" font-family="sans-serif" text-anchor="middle" fill="#13294b">'
+       '<text x="175" y="192">Customers stay</text><text x="565" y="192">Some leave</text>'
+       '<text x="710" y="192">Value</text></g></svg>')
+st.image(art)
+
 
 @st.cache_data
 def demo_data(n=2000):
@@ -41,8 +58,13 @@ annual = st.sidebar.slider("Yearly discount rate (%)", 0, 30, 10) / 100
 if file:
     raw = pd.read_csv(file)
 else:
-    raw = demo_data()
-    st.warning("You are seeing SIMULATED demo data. Upload the real CSV before reporting any result.")
+    url = "https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv"
+    try:
+        raw = st.cache_data(pd.read_csv)(url)
+        st.success("Loaded the IBM Telco customer churn sample dataset.")
+    except Exception:
+        raw = demo_data()
+        st.warning("Download failed. You are seeing SIMULATED demo data. Do not report these results.")
 
 predictors = ["Contract", "InternetService", "MonthlyCharges", "SeniorCitizen"]
 needed = ["tenure", "Churn"] + predictors
@@ -55,7 +77,7 @@ df = raw[needed].dropna()
 df = df[df["tenure"] > 0].copy()
 df["event"] = (df["Churn"] == "Yes").astype(int)
 
-tabs = st.tabs(["Data", "Survival", "Cox model", "Lifetime value", "Limitations"])
+tabs = st.tabs(["Data", "Survival", "Cox model", "Lifetime value", "Limitations", "Check a customer"])
 
 with tabs[0]:
     a, b, c = st.columns(3)
@@ -143,3 +165,26 @@ with tabs[4]:
 - Results may not apply to other companies or countries.
 - Customer data must stay anonymous, and offers based on it should be fair.
 """)
+
+with tabs[5]:
+    contract = st.selectbox("Contract", sorted(df.Contract.unique()))
+    net = st.selectbox("Internet service", sorted(df.InternetService.unique()))
+    charge = st.number_input("Monthly charges (same currency as the data)", 0.0, value=70.0)
+    senior = st.checkbox("Senior citizen")
+    if st.button("Predict"):
+        row = pd.DataFrame(0.0, index=[0], columns=X.columns)
+        row["MonthlyCharges"] = charge
+        row["SeniorCitizen"] = float(senior)
+        for col in (f"Contract_{contract}", f"InternetService_{net}"):
+            if col in row.columns:
+                row[col] = 1.0
+        try:
+            s = full.predict_survival_function(row, times=months).iloc[:, 0].to_numpy()
+            value = np.sum(charge * margin * s / (1 + d) ** months)
+            a, b = st.columns(2)
+            a.metric(f"Chance of staying {horizon} months", f"{s[-1]:.0%}")
+            b.metric("Expected profit (CLV)", f"{value:,.0f}")
+            st.line_chart(pd.DataFrame({"Chance of staying": s}, index=months))
+            st.caption("An estimate, not a certainty. Change the months in the Lifetime value tab.")
+        except NameError:
+            st.error("The model was not fitted. See the Cox model tab.")
