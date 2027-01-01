@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -7,30 +8,16 @@ from lifelines.statistics import multivariate_logrank_test, proportional_hazard_
 
 st.set_page_config(page_title="Churn and CLV | Group 17", layout="wide")
 
+for photo in ("photo.jpg", "photo.jpeg", "photo.png"):
+    if os.path.exists(photo):
+        st.image(photo, use_container_width=True)
+        break
+
 st.markdown("""
 <div style="background:#0f4c5c;color:#fff;padding:24px;border-radius:8px">
 <h2 style="color:#fff;margin:0">Customer Churn and Customer Lifetime Value</h2>
 <p style="margin:8px 0 0"><b>Group 17:</b> Muhammad Uzair, Muhammad Hamza Shahid, Muhammad Ismail</p>
-<p style="margin:4px 0 0">MNS University of Agriculture, Multan. DS-509 Advanced Statistics. Instructor: Ma'am Sidra</p>
 </div>""", unsafe_allow_html=True)
-
-def person(x, y, colour):
-    return (f'<circle cx="{x}" cy="{y}" r="16" fill="{colour}"/>'
-            f'<rect x="{x-22}" y="{y+20}" width="44" height="46" rx="16" fill="{colour}"/>')
-
-
-art = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220">'
-       '<rect width="800" height="220" rx="12" fill="#eef4f5"/>'
-       + "".join(person(x, 80, "#0f4c5c") for x in (70, 140, 210, 280))
-       + '<path d="M345 115 H455 M430 92 L458 115 L430 138" stroke="#d1495b" stroke-width="12" fill="none"/>'
-       + "".join(person(x, 80, "#d1495b") for x in (530, 600))
-       + '<circle cx="710" cy="112" r="46" fill="#f2c811"/>'
-       '<text x="710" y="126" font-size="40" font-weight="bold" text-anchor="middle" fill="#13294b">Rs</text>'
-       '<g font-size="22" font-family="sans-serif" text-anchor="middle" fill="#13294b">'
-       '<text x="175" y="192">Customers stay</text><text x="565" y="192">Some leave</text>'
-       '<text x="710" y="192">Value</text></g></svg>')
-st.image(art)
-
 
 @st.cache_data
 def demo_data(n=2000):
